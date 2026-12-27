@@ -282,7 +282,7 @@ test("ZDWA still registers its established root-scoped worker", async ({ page })
   expect(await page.evaluate(() => globalThis.__pwaHarness.unregisterCalls)).toBe(0);
 });
 
-test("the Zilch install hint is snoozed for seven days, except after a new version", async ({ page }) => {
+test("the Zilch install hint is snoozed for thirty days, across app versions", async ({ page }) => {
   const origin = "https://zilch.zockdiewandan.online";
   await openPwaHarness(page, { origin, game: "zilch", version: "version-one" });
 
@@ -299,15 +299,12 @@ test("the Zilch install hint is snoozed for seven days, except after a new versi
   await page.goto(`${origin}/?pwaVersion=version-two`);
   await page.waitForLoadState("load");
   await dispatchInstallPrompt(page);
-  await expect.poll(() => page.evaluate(() => globalThis.__pwaHarness.toasts)).toEqual([
-    { message: "Die App kann installiert werden.", actionLabel: "Installieren" },
-  ]);
+  expect(await page.evaluate(() => globalThis.__pwaHarness.toasts)).toEqual([]);
 
-  await page.evaluate(() => globalThis.__pwaHarness.dismissInstall());
   await page.evaluate(() => {
     localStorage.setItem("zilch_install_prompt_dismissed", JSON.stringify({
-      version: "version-two",
-      dismissedAt: Date.now() - 8 * 24 * 60 * 60 * 1000,
+      version: "version-one",
+      dismissedAt: Date.now() - 31 * 24 * 60 * 60 * 1000,
     }));
   });
   await page.reload();
@@ -318,7 +315,7 @@ test("the Zilch install hint is snoozed for seven days, except after a new versi
   ]);
 });
 
-test("product releases reset install snooze independently from asset fingerprints", async ({ page }) => {
+test("neither asset fingerprints nor product releases reset the install snooze", async ({ page }) => {
   const origin = "https://zockdiewandan.online";
   await openPwaHarness(page, { origin, game: "zdwa", version: "asset-one", productVersion: "3.16.3" });
   await dispatchInstallPrompt(page);
@@ -328,13 +325,12 @@ test("product releases reset install snooze independently from asset fingerprint
   await dispatchInstallPrompt(page);
   expect(await page.evaluate(() => globalThis.__pwaHarness.toasts)).toEqual([]);
   await page.goto(`${origin}/?pwaVersion=asset-two&productVersion=3.16.4`);
+  expect(await page.evaluate(() => globalThis.ZDWA_PWA.appVersion)).toBe("3.16.4");
   await dispatchInstallPrompt(page);
-  expect(await page.evaluate(() => globalThis.__pwaHarness.toasts)).toHaveLength(1);
-  await dispatchInstallPrompt(page);
-  expect(await page.evaluate(() => globalThis.__pwaHarness.toasts)).toHaveLength(1);
+  expect(await page.evaluate(() => globalThis.__pwaHarness.toasts)).toEqual([]);
 });
 
-test("native install sheets only open on click and dismissal snoozes that release", async ({ page }) => {
+test("native install sheets only open on click and dismissal snoozes the hint", async ({ page }) => {
   const origin = "https://hausdepp.zockdiewandan.online";
   await openPwaHarness(page, { origin, game: "hausdepp", pathname: "/hausdepp", productVersion: "3.16.3" });
   await page.evaluate(() => {
@@ -377,7 +373,7 @@ test("install offers wait for a modal to close and stay out of running game rout
   }
 });
 
-test("iOS browser lobbies offer manual installation once and retain seven-day release snooze", async ({ page }) => {
+test("iOS browser lobbies offer manual installation once and keep the snooze across releases", async ({ page }) => {
   const origin = "https://hausdepp.zockdiewandan.online";
   await openPwaHarness(page, { origin, game: "hausdepp", pathname: "/hausdepp", ios: true, productVersion: "3.16.3" });
   await expect.poll(() => page.evaluate(() => globalThis.__pwaHarness.toasts.length)).toBe(1);
@@ -389,7 +385,8 @@ test("iOS browser lobbies offer manual installation once and retain seven-day re
   await page.waitForTimeout(1400);
   expect(await page.evaluate(() => globalThis.__pwaHarness.toasts)).toEqual([]);
   await page.goto(`${origin}/hausdepp?productVersion=3.16.4`);
-  await expect.poll(() => page.evaluate(() => globalThis.__pwaHarness.toasts.length)).toBe(1);
+  await page.waitForTimeout(1400);
+  expect(await page.evaluate(() => globalThis.__pwaHarness.toasts)).toEqual([]);
 });
 
 test("installed and standalone apps stay quiet while a fresh native offer clears an older install marker", async ({ page }) => {

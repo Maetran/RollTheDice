@@ -67,6 +67,14 @@ wenn ein anderer fehlschlägt; am Schluss stehen alle Fehler gesammelt da.
    Legacy-JSON-Daten und Artefakt-/HTML-Verzeichnisse.
 6. Diff, Commit, Basis und Umgebung erneut prüfen und einen Nachweis speichern.
 
+Befristete Ausnahme im Abhängigkeits-Audit (27.12.2026): `check:security`
+übergeht CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9) in Pillow 13.0.0. Die Lücke
+betrifft Division und Modulo in `ImageMath`; dieses Modul wird in `app`,
+`scripts` und `tests` nicht verwendet, und der Avatar-Upload nimmt nur JPEG, PNG
+und WebP an. Zum Zeitpunkt des Eintrags gab es keine korrigierte Pillow-Version.
+Sobald eine erscheint: Pillow in `requirements.txt` anheben und `--ignore-vuln`
+wieder entfernen. Wer `ImageMath` einführt, entfernt die Ausnahme zuerst.
+
 Bestandene Prüfgruppen und Browserteile werden pro Git-Tree unter
 `<git-common-dir>/local-checks/stages/<Tree>.json` gemerkt. Ein erneuter Lauf auf
 exakt demselben Tree mit unveränderter Umgebung wiederholt nur, was fehlgeschlagen
@@ -185,6 +193,14 @@ exactly the same tree and environment within 24 hours repeats only the failed
 ones, and `npm run verify:local -- --fresh` repeats everything.
 Cancellation stops only owned processes and removes disposable data. Logs remain in
 `test-results/local-checks/<run>/`, including browser summaries and HTML reports.
+
+Temporary dependency-audit exception (2026-12-27): `check:security` ignores
+CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9) in Pillow 13.0.0. The flaw affects divide
+and modulo in `ImageMath`, which `app`, `scripts` and `tests` do not use; avatar
+uploads accept JPEG, PNG and WebP only. No fixed Pillow release existed when the
+exception was added. Once one is published, raise Pillow in `requirements.txt`
+and remove `--ignore-vuln` again. Remove the exception before introducing
+`ImageMath`.
 
 Browser evidence requires 28 pools: `main-1` through `main-24`, `watten-public`,
 `username`, `passkeys` and `hausdepp-passkeys`. The public Watten pool checks real

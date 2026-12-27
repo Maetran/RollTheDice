@@ -23,6 +23,24 @@ were assigned retrospectively from Git changes; their dates are commit dates,
 not asserted deployment dates. See the [complete version history](docs/VERSION_HISTORY.md).
 
 
+## 4.15.4 — 2026-12-27
+
+ZDWA lässt Browser-Kürzel in Ruhe. Chat-Nachrichten bleiben in der englischen Ansicht unverändert, und der Installationshinweis meldet sich seltener.
+
+ZDWA leaves browser shortcuts alone. Chat messages stay unchanged in the English interface, and the install hint appears less often.
+
+### ZDWA
+
+**Deutsch** · Ausser Escape greifen die Tastenkürzel am Tisch nicht mehr, solange Cmd, Strg oder Alt gedrückt ist oder ein Dialog offen ist. Cmd+R und Strg+R laden die Seite damit neu, ohne zu würfeln. Die Leertaste gehört einem Button, der per Tab-Taste fokussiert wurde, und dem fokussierten Eintrag im offenen Menü; sonst würfeln Leertaste und R wie bisher. Erreicht die Lobby den Spielserver nicht, nennt sie den nächsten Schritt: Verbindung prüfen und Seite neu laden. Das gilt auch in der installierten App.
+
+**English** · Except for Escape, table shortcuts no longer fire while Cmd, Ctrl or Alt is held or a dialog is open. Cmd+R and Ctrl+R therefore reload the page without rolling. Space belongs to a button that was focused with the Tab key, and to the focused entry of the open menu; otherwise Space and R roll as before. When the lobby cannot reach the game server, it names the next step: check the connection and reload the page. This also applies in the installed app.
+
+### ZDWA / ZILCH / HAUSDEPP
+
+**Deutsch** · Chat-Nachrichten am Tisch, in der kurzen Einblendung, im Lobby-Chat samt Popups und im Chatverlauf beendeter Partien erscheinen in der englischen Ansicht so, wie sie geschrieben wurden. Systemzeilen behandelt die Oberfläche wie bisher. Ein geschlossener Installationshinweis bleibt 30 Tage weg, auch über neue Versionen hinweg. Das Offline-Paket von ZDWA und Zilch lädt zwei grosse App-Icons nicht mehr mit und ist rund 300 KB kleiner.
+
+**English** · Chat messages at the table, in the brief pop-up bubble, in the lobby chat and its popups, and in the chat history of finished games appear exactly as written in the English interface. System lines are handled as before. A dismissed install hint stays away for 30 days, across new versions. The ZDWA and Zilch offline package no longer includes two large app icons and is about 300 KB smaller.
+
 ## 4.15.3 — 2026-11-18
 
 ZDWA nutzt die kurze Ansagechance im ersten Wurf. Beim Watten sind die Karten auf grossen Tablets im Querformat besser zu erkennen.

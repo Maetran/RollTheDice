@@ -251,7 +251,7 @@ import { avatarMarkup } from "./avatar.js";
     return `<span class="emoji-pop-identity">${avatarMarkup({ user_id: userId, is_admin: isAdmin }, { showAdminBadge: true })}<span class="player-name-label">${escapeHtml(name || 'Spieler')}</span></span>`;
   }
 
-  function showPop({from, user_id: userId, is_admin: isAdmin, emoji, text, kind}, {ttlMs=5000}={}){
+  function showPop({from, user_id: userId, is_admin: isAdmin, emoji, text, kind, literal = true}, {ttlMs=5000}={}){
     ensureStyles();
     const mount = ensurePopMount();
     syncPopMountPosition();
@@ -260,10 +260,11 @@ import { avatarMarkup } from "./avatar.js";
     el.className = `emoji-pop${isChat ? ' chat-pop' : ''}`;
     const senderMarkup = playerNameMarkup(from, userId, isAdmin);
     if (isChat) {
-      el.innerHTML = `<span class="who">${senderMarkup}:</span> <span class="txt">${escapeHtml(text || '')}</span>`;
+      // Nutzertext darf die DOM-Übersetzung nicht umschreiben, Systemzeilen schon.
+      el.innerHTML = `<span class="who">${senderMarkup}:</span> <span class="txt"${literal ? ' translate="no"' : ''}>${escapeHtml(text || '')}</span>`;
       el.addEventListener('click', scrollToChat);
     } else {
-      el.innerHTML = `<span class="who">${senderMarkup}</span> <span class="em">${escapeHtml(emoji)}</span>`;
+      el.innerHTML = `<span class="who">${senderMarkup}</span> <span class="em" translate="no">${escapeHtml(emoji)}</span>`;
     }
     mount.appendChild(el);
     setTimeout(() => {
@@ -274,7 +275,7 @@ import { avatarMarkup } from "./avatar.js";
 
   function escapeHtml(s){
     return String(s).replace(/[&<>"']/g, c => ({
-      "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"
+      "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"
     }[c]));
   }
 
@@ -333,6 +334,7 @@ import { avatarMarkup } from "./avatar.js";
       is_admin: payload.is_admin,
       text: payload.text,
       kind: 'chat',
+      literal: payload.kind !== 'system',
     });
   }
 

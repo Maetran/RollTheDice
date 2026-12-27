@@ -3447,7 +3447,7 @@ export const EN = {
     "Feld streichen?": "Strike field?",
     "Dieses Ergebnis gibt 0 Punkte. Möchtest du das Feld wirklich streichen?": "This result scores 0 points. Do you really want to strike the field?",
     "Streichen": "Strike",
-    "Spielserver nicht erreichbar. Bitte Server starten und die Seite neu laden.": "The game server is unavailable. Please start the server and reload the page.",
+    "Der Spielserver ist gerade nicht erreichbar. Bitte prüfe deine Verbindung und lade die Seite neu.": "The game server is currently unavailable. Please check your connection and reload the page.",
     "Keine Verbindung zum Spielserver.": "No connection to the game server.",
     "Fehler beim Laden": "Unable to load",
     "Hall of Shame (letzte 10 Tage)": "Hall of Shame (last 10 days)",

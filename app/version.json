@@ -1,10 +1,10 @@
 {
-  "version": "4.15.3",
+  "version": "4.15.4",
   "bump": "patch",
-  "date": "2026-11-18",
-  "previous_revision": "e6623518ee9ff439851aaf2657f862cde51353a2",
+  "date": "2026-12-27",
+  "previous_revision": "a76d7d8c8b202c22cd43fad0ae1f82526a8b4971",
   "summary": {
-    "de": "ZDWA nutzt Ansagechancen besser. Beim Watten bleibt die Referenzkarte auf grossen Tablets gut lesbar.",
-    "en": "ZDWA makes better use of first-roll calls. Watten keeps the reference card easy to read on large tablets."
+    "de": "ZDWA lässt Browser-Kürzel in Ruhe. Chat-Nachrichten bleiben auf Englisch unverändert, der Installationshinweis meldet sich seltener.",
+    "en": "ZDWA leaves browser shortcuts alone. Chat messages stay unchanged in English, and the install hint appears less often."
   }
 }

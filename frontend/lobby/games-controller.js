@@ -18,6 +18,8 @@ import { playerNameMarkup } from "../shared/auth.js";
 import { replaceChildrenPreservingAvatars } from "../shared/avatar.js";
 import { requestGameInvitePush, webPushErrorMessage } from "../shared/web-push.js";
 
+const SERVER_UNAVAILABLE = "Der Spielserver ist gerade nicht erreichbar. Bitte prüfe deine Verbindung und lade die Seite neu.";
+
 function renderOpenGames(games) {
   if (!dom.gamesList) return;
   dom.openGamesCard.hidden = games.length === 0;
@@ -189,7 +191,7 @@ export async function fetchGames({ showLoading = false } = {}) {
     dom.openGamesCard.hidden = false;
     dom.runningGamesCard.hidden = true;
     if (dom.gamesEmpty) dom.gamesEmpty.hidden = true;
-    dom.gamesList.innerHTML = '<div class="connection-error">Spielserver nicht erreichbar. Bitte Server starten und die Seite neu laden.</div>';
+    dom.gamesList.innerHTML = `<div class="connection-error">${SERVER_UNAVAILABLE}</div>`;
   } finally {
     dom.openGamesCard?.removeAttribute("aria-busy");
     dom.runningGamesCard?.removeAttribute("aria-busy");
@@ -336,13 +338,18 @@ async function createGame() {
     });
     if (!response.ok) {
       let message = "";
+      let detail = "";
       try {
         const payload = await response.json();
         message = String(payload.message || payload.detail || "");
+        detail = String(payload.detail || "");
       } catch {}
-      if (response.status === 429) throw new Error("Zu viele neue Spiele. Bitte kurz warten.");
-      if (response.status === 503) throw new Error(message || "Der Spielserver ist nicht erreichbar.");
-      throw new Error(message || `Serverfehler ${response.status}`);
+      // The service worker answers a failed request itself with this marker;
+      // a 503 without any message comes from a proxy in front of the server.
+      const backendUnavailable = response.status === 503 && (!message || detail === "backend_unavailable");
+      const text = response.status === 429 ? "Zu viele neue Spiele. Bitte kurz warten."
+        : message || `Serverfehler ${response.status}`;
+      throw Object.assign(new Error(text), { serverResponse: true, backendUnavailable });
     }
     const payload = await response.json();
     const gameId = payload.game_id || payload.id;
@@ -352,10 +359,10 @@ async function createGame() {
     location.href = roomUrl(gameId);
   } catch (error) {
     const raw = String(error?.message || error);
-    const offline = error instanceof TypeError || /failed to fetch|load failed|networkerror/i.test(raw);
-    dom.createError.textContent = offline
-      ? "Der Spielserver ist nicht erreichbar. Bitte Server starten und die Seite neu laden."
-      : `Fehler: ${raw}`;
+    // A message the server sent is shown as is, whatever its wording.
+    const offline = error?.backendUnavailable === true || (!error?.serverResponse
+      && (error instanceof TypeError || /failed to fetch|load failed|networkerror/i.test(raw)));
+    dom.createError.textContent = offline ? SERVER_UNAVAILABLE : `Fehler: ${raw}`;
     dom.createError.classList.add("connection-error");
   }
 }

@@ -5276,7 +5276,7 @@ function zilchChatRows(snapshot) {
     const identity = accountSender
       ? playerCollectionMarkup(accountSender, { avatarKey: JSON.stringify(["chat", entryKey, occurrence]), showAdminBadge: true })
       : `<span class="zilch-player-identity">${escapeHtml(entry?.sender || t("Spieler"))}</span>`;
-    return `<li><strong>${identity}</strong><span>${escapeHtml(entry?.text || "")}</span></li>`;
+    return `<li><strong>${identity}</strong><span${entry?.kind === "system" ? "" : ' translate="no"'}>${escapeHtml(entry?.text || "")}</span></li>`;
   }).join("");
 }
 

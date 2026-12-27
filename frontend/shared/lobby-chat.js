@@ -56,6 +56,7 @@ function showToast(message) {
   const toast = document.createElement("div");
   toast.className = "lobby-chat-toast";
   toast.setAttribute("role", "status");
+  if (message.kind !== "presence") toast.setAttribute("translate", "no");
   toast.textContent = eventText(message);
   region.append(toast);
   while (region.childElementCount > 3) region.firstElementChild?.remove();
@@ -215,6 +216,7 @@ export function mountLobbyChat(mount, { context = "zdwa", initialAuth = null } =
         meta.className = "lobby-chat__sender";
         const hasAccount = Number.isInteger(Number(message.user_id)) && Number(message.user_id) > 0;
         const sender = document.createElement(hasAccount ? "a" : "strong");
+        sender.setAttribute("translate", "no");
         sender.textContent = message.sender;
         if (hasAccount) sender.href = playerProfileHref(message.sender, context);
         if (hasAccount) {
@@ -230,6 +232,7 @@ export function mountLobbyChat(mount, { context = "zdwa", initialAuth = null } =
         meta.append(sender, badge);
         const text = document.createElement("span");
         text.className = "lobby-chat__text";
+        if (message.kind !== "presence") text.setAttribute("translate", "no");
         text.textContent = eventText(message, { withSender: false });
         row.append(meta, text);
         content.append(row);

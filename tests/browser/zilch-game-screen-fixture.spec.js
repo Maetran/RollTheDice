@@ -956,6 +956,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1024, height: 136
       await page.locator("#zilchChatForm button[type=submit]").click();
       await expect(page.locator("#zilchChatHistory")).toContainText("Third message");
       await expect(page.locator("#zilchChatInput")).toHaveValue("");
+      await expect(page.locator('#zilchChatHistory li > span[translate="no"]')).toHaveCount(3);
       await expectRetainedAvatars(page, selector);
       // A different account in the same participant slot must receive its
       // own image, while the first player's decoded image stays connected.

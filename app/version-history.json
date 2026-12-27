@@ -2707,5 +2707,12 @@
     "date": "2026-11-07",
     "bump": "patch",
     "summary": "Hausdepp zeigt Karten klarer und zählt gemischte Runden fair. / Hausdepp shows cards more clearly and scores mixed rounds fairly."
+  },
+  {
+    "version": "4.15.3",
+    "revision": "a76d7d8c8b202c22cd43fad0ae1f82526a8b4971",
+    "date": "2026-11-18",
+    "bump": "patch",
+    "summary": "ZDWA nutzt Ansagechancen besser. Beim Watten bleibt die Referenzkarte auf grossen Tablets gut lesbar. / ZDWA makes better use of first-roll calls. Watten keeps the reference card easy to read on large tablets."
   }
 ]
