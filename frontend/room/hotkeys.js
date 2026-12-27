@@ -16,9 +16,37 @@
     requestRoll({ animate: true });
   }
 
+  /** Sichtbarer modaler Dialog (geschlossene tragen `hidden`). */
+  function roomModalOpen() {
+    return [...document.querySelectorAll('dialog[open], [role="dialog"][aria-modal="true"]')]
+      .some(element => element.getClientRects().length > 0);
+  }
+
+  // Würfel und Würfeln sind selbst Buttons: nach einem Mausklick muss die
+  // Leertaste weiter würfeln. Darum zählt nur, ob zuletzt per Tab navigiert
+  // oder gezeigt wurde. Der Merker läuft ab dem Laden mit, nicht erst ab dem
+  // ersten Snapshot.
+  let focusMovedByKeyboard = false;
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Tab") focusMovedByKeyboard = true;
+  }, true);
+  document.addEventListener("pointerdown", () => { focusMovedByKeyboard = false; }, true);
+
+  /** Die Leertaste gehört dem fokussierten Bedienelement statt dem Würfeln. */
+  function spaceBelongsToFocus() {
+    const active = document.activeElement;
+    if (!active?.closest) return false;
+    // Im offenen Menü liegt der Fokus per Skript auf einem Eintrag.
+    if (active.closest('[role="menuitem"]')) return true;
+    return focusMovedByKeyboard && Boolean(active.closest('button, a[href], summary, [role="button"]'));
+  }
+
   /**
    * Registriert Hotkeys: ESC (Cancel/Pick-Mode), 1..5 (Holds),
    * Space/r (Roll), a (Ansage), u (Ansage aufheben), k (Korrektur anfragen).
+   * Ausser ESC greifen sie nicht mit Meta/Ctrl/Alt, bei offenem modalem Dialog
+   * oder in Eingabefeldern. Die Leertaste bleibt beim Browser, wenn ein
+   * Bedienelement per Tab fokussiert wurde oder ein Menüeintrag fokussiert ist.
    */
   function ensureKeybindings() {
     if (document._roomKeysBound) return;
@@ -26,7 +54,7 @@
 
     document.addEventListener("keydown", (e) => {
       if (document.getElementById("roomAudioPanel")?.open) return;
-      const key = e.key.toLowerCase();
+      const key = String(e.key || "").toLowerCase(); // Autofill meldet keydown ohne key
       if (IS_SPECTATOR) return;
 
       // Korrektur abbrechen (ESC) – bereits global in wireDiceBar gesetzt; hier nur Guard
@@ -45,9 +73,14 @@
         return;
       }
 
+      // Browser-Kürzel (z. B. Cmd/Ctrl+R) und Dialoge nicht hijacken
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (roomModalOpen()) return;
+
       // Inputs nicht hijacken
       const tag = (document.activeElement && document.activeElement.tagName) || "";
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (document.activeElement?.isContentEditable) return;
 
       // 1..5: Hold toggle (Zuginhaber oder eigener Korrekturmodus)
       if (["1","2","3","4","5"].includes(key)) {
@@ -63,6 +96,7 @@
       }
 
       // Space / r: würfeln
+      if ((key === " " || key === "spacebar") && spaceBelongsToFocus()) return;
       if (key === " " || key === "spacebar" || key === "r") {
         if (e.repeat) {
           e.preventDefault();

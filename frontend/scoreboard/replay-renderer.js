@@ -186,7 +186,7 @@ function renderReadOnlyChatHistory(mount, history){
     const text = (m && m.text) ? m.text : "";
     const kind = (m && m.kind) ? String(m.kind) : "chat";
     return `<div class="readonly-chat-line ${esc(kind)}">
-      <span class="ts">${esc(stamp)}</span><b>${playerNameMarkup(m && m.achievement_rank ? { name: sender, achievement_rank: m.achievement_rank } : { name: sender }, { compactRank: true })}:</b> ${esc(text)}
+      <span class="ts">${esc(stamp)}</span><b>${playerNameMarkup(m && m.achievement_rank ? { name: sender, achievement_rank: m.achievement_rank } : { name: sender }, { compactRank: true })}:</b> <span class="chat-text"${kind === "system" ? "" : ' translate="no"'}>${esc(text)}</span>
     </div>`;
   }).join("");
   mount.insertAdjacentHTML("beforeend", `

@@ -2836,6 +2836,13 @@ gesamten Seite. Würfel, Spielzettel und Karten bleiben auch nach mehrmaligem
 Drehen direkt an ihrer sichtbaren Position bedienbar.
 Hausdepp erkennt auch von Safari aus Touch erzeugte Mausklicks korrekt als
 denselben Karten-Tipp.
+Chat-Nachrichten erscheinen in der englischen Ansicht unverändert;
+Systemzeilen behandelt die Oberfläche wie bisher. Am ZDWA-Tisch greifen die
+Tastenkürzel ausser Escape nicht, solange Cmd, Strg oder Alt gedrückt ist oder
+ein Dialog offen ist. Cmd/Strg+R lädt die Seite damit neu, ohne zu würfeln.
+Ein per Tab-Taste fokussierter Button und der fokussierte Eintrag im offenen
+Menü werden mit der Leertaste ausgelöst; sonst würfeln Leertaste und **R** wie
+bisher.
 Mobile spectator chat keeps the input reachable with the keyboard open and
 shows spectators with their profile picture. Tablet score sheets use the
 available space without clipping the controls.
@@ -2860,6 +2867,12 @@ on iOS. Dice, score cells and cards remain usable at their visible positions
 after repeated rotations.
 Hausdepp also recognizes Safari's mouse clicks synthesized from touch as the
 same card tap.
+Chat messages appear unchanged in the English interface; system lines are
+handled as before. At the ZDWA table, shortcuts other than Escape stay inactive
+while Cmd, Ctrl or Alt is held or a dialog is open, so Cmd/Ctrl+R reloads the
+page without rolling. A button focused with the Tab key, and the focused entry
+of the open menu, are activated by Space; otherwise Space and **R** roll as
+before.
 
 Unter **Spieler & Ranking → Neueste Erfolge** zeigt jedes Spiel die jüngsten
 Freischaltungen der Community mit Spieler, Zeitpunkt und Schwierigkeit, fest
@@ -3102,18 +3115,19 @@ release deliveries; actual key or account changes invalidate old snapshots.
 **Regelmässige Hinweise / recurring offers:** Push fragt höchstens alle 14 Tage
 kontoweit nach, wenn auf diesem Gerät Push fehlt oder keine Kategorie gewählt
 ist. Das gilt auch in Hausdepp. Ein im Browser ausdrücklich blockiertes Push
-bleibt ohne automatische Nachfrage. Die Installation wird je Produktversion
-neu angeboten, sofern diese App noch nicht als installiert erkannt ist:
-mit der nativen Browserfunktion oder auf iPhone/iPad als Hinweis auf
-Teilen → Zum Home-Bildschirm. Schliessen pausiert die Installation für sieben
-Tage innerhalb derselben Version. Beide Hinweise bleiben auf die Lobby
+bleibt ohne automatische Nachfrage. Die Installation wird angeboten, solange
+diese App noch nicht als installiert erkannt ist: mit der nativen
+Browserfunktion oder auf iPhone/iPad als Hinweis auf
+Teilen → Zum Home-Bildschirm. Schliessen pausiert den Hinweis für 30 Tage,
+auch über neue Produktversionen hinweg. Beide Hinweise bleiben auf die Lobby
 beschränkt und warten aufeinander sowie auf andere Dialoge.
 
 Push uses a shared 14-day account cooldown when the current device is missing
 or no category is enabled. Browser-blocked permission stays quiet. Installation
-is offered again for a new product version, using the native browser flow or
-an iPhone/iPad Home Screen hint. Dismissal snoozes the same release for seven
-days. Known installed apps stay quiet; lobby-only offers do not overlap with
+is offered while the app is not known to be installed, using the native browser
+flow or an iPhone/iPad Home Screen hint. Dismissal snoozes the offer for 30
+days, across product versions.
+Known installed apps stay quiet; lobby-only offers do not overlap with
 other dialogs or one another. After bumping a version, rebuild the static
 assets so the PWA offer includes the current product version.
 
@@ -3407,8 +3421,8 @@ Each game has its own installable PWA, manifest and versioned assets.
   ZDWA uses the same-origin `/zilch` compatibility routes; Zilch uses the private
   `/zdwa` bridge. Account navigation preserves the currently selected game.
 - Ordinary browser navigation uses each game's canonical origin.
-- Zilch provides version-aware update/install notices. Dismissed install
-  prompts snooze for seven days unless a new version is deployed.
+- Zilch provides version-aware update notices. Dismissed install prompts
+  snooze for 30 days, across versions.
 
 On iPhone and iPad, enable push from the installed home-screen app.
 

@@ -3,7 +3,7 @@
   "use strict";
 
   const PRESENCE_KEY = "zdwa_presence_id";
-  const INSTALL_DISMISS_MS = 7 * 24 * 60 * 60 * 1000;
+  const INSTALL_DISMISS_MS = 30 * 24 * 60 * 60 * 1000;
   const ZILCH_HOSTNAME = "zilch.zockdiewandan.online";
   const HAUSDEPP_HOSTNAME = "hausdepp.zockdiewandan.online";
   const localWattenHost = () => location.hostname === "localhost" || location.hostname.endsWith(".localhost")
@@ -117,8 +117,10 @@
     function installPromptSuppressed() {
       try {
         const dismissed = JSON.parse(localStorage.getItem(installDismissKey) || "null");
-        return dismissed?.version === APP_VERSION
-          && Date.now() - Number(dismissed.dismissedAt || 0) < INSTALL_DISMISS_MS;
+        // The snooze outlives releases, so a timestamp from the future (wrong
+        // device clock) must not count: it could hide the hint for good.
+        const age = Date.now() - Number(dismissed?.dismissedAt || 0);
+        return age >= 0 && age < INSTALL_DISMISS_MS;
       } catch {
         return false;
       }

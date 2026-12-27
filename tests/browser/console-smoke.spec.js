@@ -89,7 +89,7 @@ test("legacy room links end on the clean canonical game URL", async ({ page, req
   await expect(page.locator(".player-card", { hasText: "LegacyGuest" })).toBeVisible();
 });
 
-test("dismissed install prompt stays hidden for seven days or until a new app version", async ({ page }) => {
+test("dismissed install prompt stays hidden for thirty days, across app versions", async ({ page }) => {
   await page.goto("/");
   const dispatchInstallPrompt = () => page.evaluate(() => {
     const event = new Event("beforeinstallprompt", { cancelable: true });
@@ -114,14 +114,26 @@ test("dismissed install prompt stays hidden for seven days or until a new app ve
     }));
   });
   await dispatchInstallPrompt();
+  await expect(prompt).toBeHidden();
+
+  const ageDismissal = days => page.evaluate(age => {
+    const dismissed = JSON.parse(localStorage.getItem("zdwa_install_prompt_dismissed"));
+    dismissed.dismissedAt = Date.now() - age * 24 * 60 * 60 * 1000;
+    localStorage.setItem("zdwa_install_prompt_dismissed", JSON.stringify(dismissed));
+  }, days);
+  await ageDismissal(29);
+  await page.reload();
+  await dispatchInstallPrompt();
+  await expect(prompt).toBeHidden();
+
+  await ageDismissal(31);
+  await page.reload();
+  await dispatchInstallPrompt();
   await expect(prompt).toBeVisible();
 
+  // A dismissal stamped in the future by a wrong device clock does not count.
   await prompt.locator(".app-toast-close").click();
-  await page.evaluate(() => {
-    const dismissed = JSON.parse(localStorage.getItem("zdwa_install_prompt_dismissed"));
-    dismissed.dismissedAt = Date.now() - 8 * 24 * 60 * 60 * 1000;
-    localStorage.setItem("zdwa_install_prompt_dismissed", JSON.stringify(dismissed));
-  });
+  await ageDismissal(-1);
   await page.reload();
   await dispatchInstallPrompt();
   await expect(prompt).toBeVisible();

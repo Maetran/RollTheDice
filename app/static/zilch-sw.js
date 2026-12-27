@@ -1,6 +1,6 @@
 /* Zilch PWA: private game/account data stays network-only.
    Only the explicit, anonymous local-play package is cached. */
-const CACHE_VERSION = 'assets-1b279a540a15';
+const CACHE_VERSION = 'assets-8e89c988a9a9';
 const PRECACHE = `offline-zilch-${CACHE_VERSION}`;
 const OFFLINE_PAGES = new Set([
   "/offline-spielen",
@@ -13,8 +13,6 @@ const OFFLINE_ASSETS = new Set([
   "/static/zdwa-design-2026.css",
   "/static/favicon.png",
   "/static/icons/apple-touch-icon-180.png",
-  "/static/icons/icon-192.png",
-  "/static/icons/icon-512.png",
   "/static/kalam-classic-latin-regular-v1.woff2",
   "/static/kalam-classic-latin-bold-v1.woff2",
   "/static/bricolage-grotesque-latin-600-v1.woff2",

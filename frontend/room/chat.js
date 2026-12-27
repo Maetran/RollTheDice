@@ -78,9 +78,11 @@ export function addChatMessage(sender, text, opts = {}) {
       { compactRank: true, showAdminBadge: true },
     )
     : escapeHtml(sender);
+  // Nutzertext darf die DOM-Übersetzung nicht umschreiben, Systemzeilen schon.
+  const textMarkup = `<span class="chat-text"${opts.kind === "system" ? "" : ' translate="no"'}>${escapeHtml(text)}</span>`;
   const body = opts.kind === "reaction"
-    ? `<b>${senderMarkup}</b> ${escapeHtml(text)}`
-    : `<b>${senderMarkup}:</b> ${escapeHtml(text)}`;
+    ? `<b>${senderMarkup}</b> ${textMarkup}`
+    : `<b>${senderMarkup}:</b> ${textMarkup}`;
   line.innerHTML = `<span class="ts">[${stamp}]</span>${body}`;
 
   chatBox.prepend(line);
