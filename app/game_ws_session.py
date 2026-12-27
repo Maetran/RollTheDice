@@ -241,6 +241,19 @@ async def _spectate_game(session: GameSocketSession, data: dict[str, Any]) -> bo
             await close_with_error(websocket, "Der Admin-Einsatz ist beendet.", fatal=True)
             return True
         session.auth_identity = identity = current_identity
+    # A finished ZDWA room stays in memory with its complete table chat, and
+    # its ID is the public result ID. Whoever arrives after the end reads the
+    # stored game view, whose access rule decides who may see what players
+    # wrote; seated players still resume their own seat with ``rejoin_game``.
+    # The code tells the page whether that stored view already exists.
+    if game_type_from_state(g) == DEFAULT_GAME_TYPE and g.get("_finished"):
+        await close_with_error(
+            websocket,
+            "Spiel ist bereits beendet",
+            fatal=True,
+            error_code="game_result_available" if g.get("_completion_persisted") else "game_finished",
+        )
+        return True
     if game_type_from_state(g) == ZILCH_GAME_TYPE and not zilch_spectating_available(g) and not helping:
         await close_with_error(
             websocket,

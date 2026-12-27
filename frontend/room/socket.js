@@ -173,6 +173,12 @@
           syncActionButtons(sb);
         }
         if (msg.fatal) {
+          if (msg.error_code === "game_result_available" && IS_SPECTATOR) {
+            // Late visitors of a finished game get its stored game view.
+            window._fatalWsClose = true;
+            location.replace(zdwaPath(`/ergebnis/${encodeURIComponent(qs.game_id)}`));
+            return;
+          }
           if (/Spieler-Sitzung nicht gefunden/i.test(String(msg.error || ""))) {
             localStorage.removeItem(PID_KEY);
             localStorage.removeItem(TOKEN_KEY);
