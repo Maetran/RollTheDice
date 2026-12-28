@@ -2528,8 +2528,15 @@ async def get_leaderboard():
 
 
 @app.get("/api/game_from_leaderboard/{game_id}")
-def api_game_from_leaderboard(game_id: str):
-    return game_from_leaderboard(LEADERBOARD_FILES, game_id)
+def api_game_from_leaderboard(game_id: str, request: Request):
+    # The result stays public; the session only decides whether this visitor
+    # may read the table chat that players wrote during the game.
+    identity = resolve_session(request)
+    return game_from_leaderboard(
+        LEADERBOARD_FILES,
+        game_id,
+        viewer_user_id=identity.user_id if identity else None,
+    )
 
 
 @app.get("/api/hausdepp/results")

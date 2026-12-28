@@ -89,7 +89,6 @@ class LeaderboardPersistenceTestCase(GameStateTestCase):
         ]
         entry = {"mode": "2v2", "name": "OldName, Guest", "opponent": "Other, Guest", "points": 410, "opp_points": 410}
         self.assertEqual(leaderboard_service.linked_players_for_entry(entry, candidates), [candidates[0], candidates[2]])
-        self.assertEqual(leaderboard_service.linked_players_for_entry(entry, candidates, opponent=True), [candidates[1], candidates[3]])
 
     def test_completed_game_rank_upgrade_only_reports_a_genuine_higher_tier(self):
         game = self.make_game(players=[("p1", "Anna"), ("p2", "Ben")])

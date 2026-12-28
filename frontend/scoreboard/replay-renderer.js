@@ -122,7 +122,9 @@ window.renderReadOnlyFromLeaderboard = function(mount, leaderboardView){
     readOnly: true
   });
   renderReadOnlyAchievements(mount, leaderboardView.players || []);
-  renderReadOnlyChatHistory(mount, leaderboardView.chat_history || []);
+  renderReadOnlyChatHistory(mount, leaderboardView.chat_history || [], {
+    messagesHidden: leaderboardView.chat_messages_hidden === true,
+  });
 };
 
 function replayAchievementIcon(iconKey){
@@ -175,9 +177,12 @@ function renderReadOnlyAchievements(mount, players){
   `);
 }
 
-function renderReadOnlyChatHistory(mount, history){
-  if (!mount || !Array.isArray(history) || history.length === 0) return;
-  const rows = history.slice().reverse().map(m => {
+function renderReadOnlyChatHistory(mount, history, { messagesHidden = false } = {}){
+  const lines = Array.isArray(history) ? history : [];
+  // The server withholds what players wrote from everyone who did not play.
+  // Saying so keeps an empty or system-only history from looking complete.
+  if (!mount || (lines.length === 0 && !messagesHidden)) return;
+  const rows = lines.slice().reverse().map(m => {
     const ts = m && m.ts ? new Date(m.ts) : null;
     const stamp = ts && !Number.isNaN(ts.getTime())
       ? ts.toLocaleTimeString(window.ZDWA_I18N?.locale?.() || [], { hour: "2-digit", minute: "2-digit", second: "2-digit" })
@@ -189,10 +194,14 @@ function renderReadOnlyChatHistory(mount, history){
       <span class="ts">${esc(stamp)}</span><b>${playerNameMarkup(m && m.achievement_rank ? { name: sender, achievement_rank: m.achievement_rank } : { name: sender }, { compactRank: true })}:</b> <span class="chat-text"${kind === "system" ? "" : ' translate="no"'}>${esc(text)}</span>
     </div>`;
   }).join("");
+  const note = messagesHidden
+    ? '<p class="readonly-chat-note">Nachrichten von Spielern sehen nur angemeldete Mitspieler dieser Partie.</p>'
+    : "";
   mount.insertAdjacentHTML("beforeend", `
     <section class="readonly-chat">
       <h2>Chatverlauf</h2>
-      <div class="readonly-chat-box">${rows}</div>
+      ${note}
+      ${rows ? `<div class="readonly-chat-box">${rows}</div>` : ""}
     </section>
   `);
 }

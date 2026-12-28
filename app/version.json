@@ -1,10 +1,10 @@
 {
-  "version": "4.15.4",
+  "version": "4.15.5",
   "bump": "patch",
   "date": "2026-12-27",
-  "previous_revision": "a76d7d8c8b202c22cd43fad0ae1f82526a8b4971",
+  "previous_revision": "d2d4d4e4bd5f650898d65ac9d30288614134402a",
   "summary": {
-    "de": "ZDWA lässt Browser-Kürzel in Ruhe. Chat-Nachrichten bleiben auf Englisch unverändert, der Installationshinweis meldet sich seltener.",
-    "en": "ZDWA leaves browser shortcuts alone. Chat messages stay unchanged in English, and the install hint appears less often."
+    "de": "In der ZDWA-Spielansicht sehen Chat-Nachrichten von Spielern nur noch angemeldete Mitspieler der Partie. Die Bestenliste braucht deutlich weniger Daten.",
+    "en": "In the ZDWA game view, chat messages written by players are now visible only to signed-in players of that game. The leaderboard uses far less data."
   }
 }

@@ -1,6 +1,6 @@
 # Versionen / Versions
 
-Aktuelle gemeinsame Produktversion / Current shared product version: **4.15.4**.
+Aktuelle gemeinsame Produktversion / Current shared product version: **4.15.5**.
 
 Alle RollTheDice-Spiele werden gemeinsam versioniert. Major steht für einen großen
 Produktmeilenstein, Minor für neue Funktionen und Patch für Fehlerkorrekturen
@@ -30,6 +30,7 @@ Detailed player-facing descriptions are in the [changelog](../CHANGELOG.md).
 
 | Version | Datum / Date | Art / Type | Änderung / Change | Commit |
 | --- | --- | --- | --- | --- |
+| 4.15.4 | 2026-12-27 | patch | ZDWA lässt Browser-Kürzel in Ruhe. Chat-Nachrichten bleiben auf Englisch unverändert, der Installationshinweis meldet sich seltener. / ZDWA leaves browser shortcuts alone. Chat messages stay unchanged in English, and the install hint appears less often. | [d2d4d4e](https://github.com/Maetran/RollTheDice/commit/d2d4d4e4bd5f650898d65ac9d30288614134402a) |
 | 4.15.3 | 2026-11-18 | patch | ZDWA nutzt Ansagechancen besser. Beim Watten bleibt die Referenzkarte auf grossen Tablets gut lesbar. / ZDWA makes better use of first-roll calls. Watten keeps the reference card easy to read on large tablets. | [a76d7d8](https://github.com/Maetran/RollTheDice/commit/a76d7d8c8b202c22cd43fad0ae1f82526a8b4971) |
 | 4.15.2 | 2026-11-07 | patch | Hausdepp zeigt Karten klarer und zählt gemischte Runden fair. / Hausdepp shows cards more clearly and scores mixed rounds fairly. | [e662351](https://github.com/Maetran/RollTheDice/commit/e6623518ee9ff439851aaf2657f862cde51353a2) |
 | 4.15.1 | 2026-11-05 | patch | Watten-CPU nutzt gezeigte Karten taktisch und wartet auf das Partnergefühl. / Watten CPUs use shown cards tactically and wait for their partner’s feedback. | [5ce1a86](https://github.com/Maetran/RollTheDice/commit/5ce1a86517d4379f35a5fd223c9cb4d5f0a704af) |

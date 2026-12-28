@@ -3069,6 +3069,21 @@ restriction.
 Game-room chat is separate: text survives reconnects in the active room state;
 quick reactions also appear in each connected participant's live chat.
 
+A finished ZDWA game keeps its game-room chat with the stored result. In the game
+view, messages written by players are shown only to signed-in accounts that
+held a seat in that game; system lines about admin interventions stay visible
+to everyone. A finished game can no longer be opened as a new spectator, so its
+open room cannot be used to read the chat; while that room still exists and the
+result is stored, the room link leads to the game view.
+
+**Deutsch:** Der Spiel-Chat einer beendeten ZDWA-Partie bleibt mit dem Ergebnis
+gespeichert. In der Spielansicht sehen Nachrichten von Spielern nur angemeldete
+Konten, die in dieser Partie einen Platz hatten; Systemzeilen zu
+Admin-Eingriffen bleiben für alle sichtbar. Eine beendete Partie lässt sich nicht
+mehr neu als Zuschauer öffnen, damit der Chat nicht über den offenen Raum lesbar
+bleibt; solange dieser Raum noch besteht und das Ergebnis gespeichert ist, führt
+der Raumlink zur Spielansicht.
+
 ## Profiles and live game-start notices
 
 Every account can add one small public profile picture in **Account**. The

@@ -35,6 +35,12 @@
 .readonly-chat h2{
   margin:0 0 .65rem;
 }
+.readonly-chat-note{
+  margin:0 0 .65rem;
+  color:var(--muted);
+  font-size:.9rem;
+}
+.readonly-chat-note:last-child{ margin-bottom:0; }
 .readonly-chat-box{
   display:flex;
   flex-direction:column;

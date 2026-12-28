@@ -23,6 +23,18 @@ were assigned retrospectively from Git changes; their dates are commit dates,
 not asserted deployment dates. See the [complete version history](docs/VERSION_HISTORY.md).
 
 
+## 4.15.5 — 2026-12-27
+
+In der ZDWA-Spielansicht sehen Chat-Nachrichten von Spielern nur noch angemeldete Mitspieler der Partie. Die Bestenliste in der Lobby braucht deutlich weniger Daten.
+
+In the ZDWA game view, chat messages written by players are now visible only to signed-in players of that game. The lobby leaderboard uses far less data.
+
+### ZDWA
+
+**Deutsch** · Der Spiel-Chat bleibt wie bisher mit der beendeten Partie gespeichert. In der Spielansicht sehen Nachrichten von Spielern aber nur noch Konten, die angemeldet sind und in dieser Partie einen Platz hatten. Massgebend ist die Platzzuordnung der Partie, auch nach einer Namensänderung oder einer Kontozusammenführung; ordnet ein Admin einen Platz nachträglich einem Konto zu, liest dieses Konto einen gespeicherten Chatverlauf ebenfalls, und der Admin-Bereich weist bei der Zuordnung darauf hin. Admins selbst haben keine Sonderrolle. Punkteblätter, Spieler, Erfolge, Admin-Korrekturen und Systemzeilen zu Admin-Eingriffen bleiben für alle sichtbar. Bleiben Nachrichten verborgen, sagt das ein kurzer Hinweis. Hat niemand mit Konto mitgespielt, etwa bei reinen Gastpartien oder nicht zugeordneten Altpartien, zeigt die Spielansicht keine Spielernachrichten mehr. Gelöscht wird dabei nichts. Wechselt das angemeldete Konto, lädt die Spielansicht neu. Zuschauer einer laufenden Partie lesen den Spiel-Chat unverändert mit, und wer beim Ende dabei ist, behält die gewohnte Schlussansicht. Neu als Zuschauer öffnen lässt sich eine beendete Partie dagegen nicht mehr, damit der Chat nicht über den noch offenen Raum lesbar bleibt; solange dieser Raum noch besteht und das Ergebnis gespeichert ist, führt der Raumlink zur Spielansicht. Die Zeilen der Bestenliste in der Lobby übertragen keine Punkteblätter und Chatverläufe mehr. Das sind deutlich weniger Daten bei jeder Aktualisierung, an der Anzeige ändert sich nichts.
+
+**English** · The in-game chat is still stored with the finished game. In the game view, however, messages written by players are now visible only to accounts that are signed in and held a seat in that game. The game's seat assignment decides, also after a username change or an account merge; when an admin assigns a seat to an account afterwards, that account reads a stored chat history too, and the admin area says so next to the assignment. Admins themselves have no special role. Scoreboards, players, achievements, admin corrections and system lines about admin interventions stay visible to everyone. If messages stay hidden, a short note says so. If no account played, as in guest-only games or unassigned legacy games, the game view no longer shows player messages. Nothing is deleted. When the signed-in account changes, the game view loads again. Spectators of a running game keep reading the in-game chat as before, and whoever is present at the end keeps the usual final view. A finished game, however, can no longer be opened as a new spectator, so the chat cannot be read through the room that is still open; while that room still exists and the result is stored, the room link leads to the game view. The rows of the lobby leaderboard no longer transfer scoreboards and chat histories. That is far less data on every refresh, and nothing changes on screen.
+
 ## 4.15.4 — 2026-12-27
 
 ZDWA lässt Browser-Kürzel in Ruhe. Chat-Nachrichten bleiben in der englischen Ansicht unverändert, und der Installationshinweis meldet sich seltener.

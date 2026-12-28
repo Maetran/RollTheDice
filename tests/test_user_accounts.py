@@ -164,7 +164,9 @@ class AccountDatabaseTestCase(GameStateTestCase):
             identity, _ = login(request_for(), "FormerName", "rename-password")
             change_username(identity, "CurrentName", "rename-password", request_for())
             replacement = create_user("FormerName", "replacement-password", must_change_password=False)
-            replay = game_from_leaderboard(files, game["_id"])
+            # Table chat is returned to the account that played, see
+            # tests/test_replay_chat_visibility.py for everyone else.
+            replay = game_from_leaderboard(files, game["_id"], viewer_user_id=user.id)
             self.assertEqual([p["name"] for p in replay["players"]], ["CurrentName", "FormerName"])
             self.assertEqual([p["user_id"] for p in replay["players"]], [user.id, None])
             self.assertEqual([m["sender"] for m in replay["chat_history"]], ["CurrentName", "FormerName"])
@@ -173,12 +175,9 @@ class AccountDatabaseTestCase(GameStateTestCase):
             winner = board["alltime"]["normal"][0]
             loser = board["shame"]["alltime"][0]
             self.assertEqual(winner["name"], "CurrentName")
-            self.assertEqual(winner["opponent"], "FormerName")
             self.assertEqual(winner["entry_players"][0]["user_id"], user.id)
             self.assertEqual(loser["name"], "FormerName")
-            self.assertEqual(loser["linked_players"], [])
             self.assertIsNone(loser["entry_players"][0]["user_id"])
-            self.assertEqual(loser["opponent"], "CurrentName")
             self.assertEqual(public_player_profile(replacement.username)["player"]["statistics"]["overall"]["games_played"], 0)
             self.assertEqual(json.loads(recent.read_text())["normal"][0]["name"], "FormerName")
             # Resolve at read time, including the uncapped relational replay.
@@ -1938,7 +1937,7 @@ class AccountDatabaseTestCase(GameStateTestCase):
             result = main.admin_delete_completed_game(g["_id"], payload, request)
             self.assertTrue(result["ok"])
             with self.assertRaisesRegex(Exception, "not_found"):
-                main.api_game_from_leaderboard(g["_id"])
+                main.api_game_from_leaderboard(g["_id"], request_for())
             with self.assertRaisesRegex(Exception, "game_already_deleted") as duplicate:
                 main.admin_delete_completed_game(g["_id"], payload, request)
             self.assertEqual(duplicate.exception.status_code, 409)

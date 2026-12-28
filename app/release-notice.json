@@ -1,31 +1,31 @@
 {
   "kind": "usability",
   "games": [
-    "zdwa",
-    "zilch",
-    "hausdepp"
+    "zdwa"
   ],
-  "summary_de": "Cmd/Strg+R würfelt in ZDWA nicht mehr. Chat-Nachrichten bleiben unverändert, der Installationshinweis kommt seltener.",
-  "summary_en": "Cmd/Ctrl+R no longer rolls in ZDWA. Chat messages stay unchanged, and the install hint appears less often.",
+  "summary_de": "ZDWA: Die Spielansicht zeigt Chat-Nachrichten nur noch angemeldeten Mitspielern. Die Bestenliste braucht weniger Daten.",
+  "summary_en": "ZDWA: The game view now shows chat messages only to signed-in players of that game. The leaderboard uses less data.",
   "player_notes": {
     "de": {
-      "title": "4.15.4 · Ruhe am Tisch",
+      "title": "4.15.5 · Chatverlauf nur für Mitspieler",
       "changes": [
-        "Weniger Fehlwürfe, unveränderte Chat-Nachrichten und seltener Hinweise.",
-        "ZDWA: Cmd+R und Strg+R laden die Seite neu, ohne zu würfeln. Solange ein Dialog offen ist, sind die Spielkürzel ausgeschaltet.",
-        "ZDWA, ZILCH und HAUSDEPP: In der englischen Ansicht erscheinen Chat-Nachrichten so, wie sie geschrieben wurden.",
-        "ZDWA, ZILCH und HAUSDEPP: Der Installationshinweis bleibt nach dem Schliessen 30 Tage weg, auch nach einem Update.",
-        "ZDWA und ZILCH: Das Offline-Paket ist rund 300 KB kleiner."
+        "Was am Tisch geschrieben wurde, zeigt die Spielansicht nach der Partie nur noch den Mitspielern.",
+        "ZDWA: In der Spielansicht einer beendeten Partie sehen Nachrichten von Spielern nur noch angemeldete Mitspieler dieser Partie.",
+        "ZDWA: Punkte, Erfolge und Systemzeilen zu Admin-Eingriffen bleiben für alle sichtbar. Bleiben dir Nachrichten verborgen, steht dort ein kurzer Hinweis.",
+        "ZDWA: Hast du als Gast gespielt, siehst du die Nachrichten dieser Partie in der Spielansicht nicht mehr. Dafür braucht es einen Platz mit Konto.",
+        "ZDWA: Eine beendete Partie lässt sich nicht mehr als Zuschauer öffnen. Ihr Ergebnis steht in der Spielansicht.",
+        "ZDWA: Die Bestenliste in der Lobby überträgt keine Punkteblätter und Chatverläufe mehr und braucht deutlich weniger Daten."
       ]
     },
     "en": {
-      "title": "4.15.4 · A calmer table",
+      "title": "4.15.5 · Chat history for players only",
       "changes": [
-        "Fewer accidental rolls, chat messages left as written, and fewer reminders.",
-        "ZDWA: Cmd+R and Ctrl+R reload the page without rolling. Game shortcuts are off while a dialog is open.",
-        "ZDWA, ZILCH and HAUSDEPP: In the English interface, chat messages appear exactly as they were written.",
-        "ZDWA, ZILCH and HAUSDEPP: After you close the install hint, it stays away for 30 days, even after an update.",
-        "ZDWA and ZILCH: The offline package is about 300 KB smaller."
+        "After the game, the game view shows what was written at the table only to its players.",
+        "ZDWA: In the game view of a finished game, messages written by players are now visible only to signed-in players of that game.",
+        "ZDWA: Scores, achievements and system lines about admin interventions stay visible to everyone. If messages stay hidden from you, a short note says so.",
+        "ZDWA: If you played as a guest, you no longer see that game's messages in the game view. That takes a seat with an account.",
+        "ZDWA: A finished game can no longer be opened as a spectator. Its result is in the game view.",
+        "ZDWA: The lobby leaderboard no longer transfers scoreboards and chat histories and uses far less data."
       ]
     }
   }

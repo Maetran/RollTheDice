@@ -27,6 +27,19 @@ from .trends import recent_points_trend
 
 logger = logging.getLogger(__name__)
 GLOBAL_AVERAGE_STARTED_AT = datetime(2026, 7, 31, 11, 40, tzinfo=timezone.utc)
+# Everything the lobby tables render per row. Scoreboards, table chat and the
+# other stored result fields are served by the replay lookup and its access rule.
+LEADERBOARD_ROW_FIELDS = ("ts", "finished_at", "game_id", "name", "points", "hardcore")
+
+
+def _is_system_chat_line(message: dict) -> bool:
+    """Tell a server-written audit line from anything a player may have typed.
+
+    The server alone sets ``kind`` and stores an explicitly empty sender ID
+    for its own lines. Every other entry, including old or incomplete ones,
+    counts as written by a player and therefore stays private.
+    """
+    return message.get("kind") == "system" and "from_id" in message and message["from_id"] is None
 
 
 def _stored_zdwa_snapshot(game_id: str) -> dict | None:
@@ -124,7 +137,7 @@ def _empty_average_points() -> dict:
     return {"normal": _average_bucket(), "hc": _average_bucket()}
 
 
-def linked_players_for_entry(entry: dict, candidates: list[dict], *, opponent: bool = False) -> list[dict]:
+def linked_players_for_entry(entry: dict, candidates: list[dict]) -> list[dict]:
     """Resolve a row to known seats, retaining guests when scores/names collide.
 
     New rows carry seat keys. Legacy rows may identify a unique seat/team by
@@ -133,7 +146,7 @@ def linked_players_for_entry(entry: dict, candidates: list[dict], *, opponent: b
     """
     if not candidates:
         return []
-    keys = entry.get("opponent_player_keys" if opponent else "entry_player_keys")
+    keys = entry.get("entry_player_keys")
     if isinstance(keys, list):
         by_key = {seat["player_key"]: seat for seat in candidates if seat.get("player_key")}
         if keys and len(keys) == len(set(keys)) and all(key in by_key for key in keys):
@@ -147,12 +160,12 @@ def linked_players_for_entry(entry: dict, candidates: list[dict], *, opponent: b
                 groups.append(group)
     else:
         groups = [[seat] for seat in candidates]
-    label = str(entry.get("opponent" if opponent else "name") or "").strip()
+    label = str(entry.get("name") or "").strip()
     matches = [group for group in groups if ", ".join(seat["display_name"] for seat in group) == label]
     if len(matches) == 1:
         return matches[0]
     try:
-        points = int(entry.get("opp_points" if opponent else "points"))
+        points = int(entry.get("points"))
     except (AttributeError, TypeError, ValueError):
         return []
     exact = [group for group in matches if all(seat.get("points") == points for seat in group)]
@@ -276,10 +289,9 @@ async def build_leaderboard(files: LeaderboardFiles):
         for entry in entries or []:
             if not isinstance(entry, dict):
                 continue
-            item = dict(entry)
-            candidates = links_by_game.get(stable_game_id(item) or "", [])
-            linked_players = linked_players_for_entry(item, candidates)
-            item.pop("linked_players", None)
+            item = {key: entry[key] for key in LEADERBOARD_ROW_FIELDS if key in entry}
+            candidates = links_by_game.get(stable_game_id(entry) or "", [])
+            linked_players = linked_players_for_entry(entry, candidates)
             if linked_players:
                 item["entry_players"] = [
                     {
@@ -292,15 +304,6 @@ async def build_leaderboard(files: LeaderboardFiles):
                     for seat in linked_players
                 ]
                 item["name"] = ", ".join(player["name"] for player in item["entry_players"])
-                item["linked_players"] = [
-                    {**seat, "display_name": seat["username"]}
-                    for seat in linked_players if seat["is_active"]
-                ]
-            opponents = linked_players_for_entry(entry, candidates, opponent=True)
-            if opponents:
-                item["opponent"] = ", ".join(seat["username"] or seat["display_name"] for seat in opponents)
-            if isinstance(item.get("players"), list):
-                item["players"] = project_completed_players(item["players"], candidates)
             enriched.append(item)
         return enriched
 
@@ -323,8 +326,12 @@ async def build_leaderboard(files: LeaderboardFiles):
     }
 
 
-def game_from_leaderboard(files: LeaderboardFiles, game_id: str):
-    """API: Read-Only Snapshot eines abgeschlossenen Spiels aus Leaderboard-Dateien."""
+def game_from_leaderboard(files: LeaderboardFiles, game_id: str, *, viewer_user_id: int | None = None):
+    """API: Read-Only Snapshot eines abgeschlossenen Spiels aus Leaderboard-Dateien.
+
+    The result itself is public. Table chat written by players is returned
+    only to ``viewer_user_id`` when that account held a seat in this game.
+    """
     if str(game_id) in deleted_game_ids():
         raise HTTPException(status_code=404, detail="not_found")
 
@@ -369,6 +376,16 @@ def game_from_leaderboard(files: LeaderboardFiles, game_id: str):
         )
 
         players_copy = project_completed_players(players_copy, linked_players)
+        # Only the relational seat assignment proves participation: names and
+        # IDs inside a snapshot do not, and administrators get no exception.
+        viewer_played = type(viewer_user_id) is int and any(
+            seat["user_id"] == viewer_user_id for seat in linked_players
+        )
+        chat_messages_hidden = False
+        if not viewer_played:
+            public_lines = [message for message in chat_history if _is_system_chat_line(message)]
+            chat_messages_hidden = len(public_lines) != len(chat_history)
+            chat_history = public_lines
         # Imported JSON account IDs may belong to a different database. A
         # historical sender label alone never proves who wrote a message.
         trusted_chat_ids = bool(linked_players) and not linked_players[0]["imported_from_legacy"]
@@ -411,6 +428,7 @@ def game_from_leaderboard(files: LeaderboardFiles, game_id: str):
             "players": players_copy,
             "scoreboards": scoreboards,
             "chat_history": chat_history,
+            "chat_messages_hidden": chat_messages_hidden,
             "admin_edits": entry.get("admin_edits") if isinstance(entry.get("admin_edits"), dict) else {},
         }
 
