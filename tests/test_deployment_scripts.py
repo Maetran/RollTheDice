@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import ast
+import configparser
 import os
 import shlex
 import subprocess
@@ -88,6 +89,7 @@ sudo() {
     *"docker compose exec"*"app.release_push"*) echo "PUBLISH:$(cat)"; return "$QUEUE_FAIL" ;;
     *"cp -a data"*) echo BACKUP; return "$BACKUP_FAIL" ;;
     *"prune_data_backups.sh"*) echo RETENTION ;;
+    *"backup_data.py --status"*) echo DAILY_STATUS; return "$DAILY_STATUS_FAIL" ;;
   esac
   return 0
 }
@@ -104,7 +106,8 @@ curl() { echo HEALTH >&2; return "$HEALTH_FAIL"; }
 sleep() { echo "WAIT:$*"; if [[ "$CANCEL_WAIT" == "1" ]]; then kill -TERM "$$"; fi; }
 '''
         defaults = {name: "0" for name in ("BUILD_FAIL", "RECREATE_FAIL", "HEALTH_FAIL", "PUBLIC_FAIL", "QUEUE_FAIL",
-                                           "ANNOUNCE_FAIL", "BACKUP_FAIL", "CAPABILITY_STATUS", "CANCEL_WAIT", "PS_FAIL", "DRAIN_EXEC_STDIN")}
+                                           "ANNOUNCE_FAIL", "BACKUP_FAIL", "CAPABILITY_STATUS", "CANCEL_WAIT", "PS_FAIL", "DRAIN_EXEC_STDIN",
+                                           "DAILY_STATUS_FAIL")}
         return subprocess.run(["bash", "-s"], input=doubles + remote, capture_output=True, text=True,
                               env={**os.environ, **defaults, "FOUNDER_USER_ID": "2", "REMOTE_DIR": str(directory),
                                    "BRANCH": "master", "DEPLOY_HEAD": "b" * 40, "NEW_REVISION": "b" * 40, **flags})
@@ -131,14 +134,30 @@ sleep() { echo "WAIT:$*"; if [[ "$CANCEL_WAIT" == "1" ]]; then kill -TERM "$$"; 
                     self.assertNotIn("PUBLISH", result.stdout)
                 if failure:
                     self.assertNotIn("RETENTION", result.stdout)
+                    self.assertNotIn("DAILY_STATUS", result.stdout)
                 else:
                     self.assertIn("env ROLLTHEDICE_FOUNDER_USER_ID=2 docker compose up -d --no-build", result.stdout)
                     self.assertIn("STOP", result.stderr)
                     self.assertIn("HEALTH", result.stderr)
                     self.assertIn('PUBLISH:{"skip":true}', result.stdout)
-                    steps = ["BUILD", "NOTICE", "WAIT:30", "BACKUP", "RECREATE", "CLEAR", "PUBLIC_SMOKE", "PUBLISH", "RETENTION"]
+                    steps = ["BUILD", "NOTICE", "WAIT:30", "BACKUP", "RECREATE", "CLEAR", "PUBLIC_SMOKE", "PUBLISH", "RETENTION",
+                             "DAILY_STATUS"]
+                    self.assertNotIn("daily data backup", result.stderr)
                     offsets = [result.stdout.index(step) for step in steps]
                     self.assertEqual(offsets, sorted(offsets))
+
+    def test_overdue_daily_backup_is_reported_without_failing_the_completed_rollout(self):
+        old, new = "a" * 40, "b" * 40
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            marker = root / ".deployment-marker"
+            marker.write_text(old + "\n", encoding="utf-8")
+            (root / "data").mkdir()
+            result = self._run_deployment(root, DAILY_STATUS_FAIL="5")
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(marker.read_text(encoding="utf-8").strip(), new)
+            self.assertLess(result.stdout.index("RETENTION"), result.stdout.index("DAILY_STATUS"))
+            self.assertIn("WARNING: the daily data backup is missing or overdue", result.stderr)
 
     def test_old_notice_capability_requires_explicit_first_installation_override(self):
         for capability, bootstrap, succeeds in (("42", "0", False), ("42", "1", True), ("1", "1", False)):
@@ -260,6 +279,141 @@ class BackupRetentionTestCase(unittest.TestCase):
             )
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("KEEP must be a positive integer", result.stderr)
+
+
+class DailyBackupTimerTestCase(unittest.TestCase):
+    SERVICE = BASE_DIR / "deploy" / "systemd" / "rollthedice-backup.service"
+    TIMER = BASE_DIR / "deploy" / "systemd" / "rollthedice-backup.timer"
+    INSTALLER = BASE_DIR / "scripts" / "install_backup_timer.sh"
+
+    @staticmethod
+    def _unit(path):
+        parser = configparser.ConfigParser(interpolation=None, strict=True)
+        parser.optionxform = str
+        parser.read_string(path.read_text(encoding="utf-8"))
+        return parser
+
+    def test_timer_runs_every_night_and_catches_up_after_downtime(self):
+        timer = self._unit(self.TIMER)
+        self.assertEqual(timer["Timer"]["OnCalendar"], "*-*-* 04:30:00 Europe/Zurich")
+        self.assertEqual(timer["Timer"]["Persistent"], "true")
+        self.assertEqual(timer["Install"]["WantedBy"], "timers.target")
+        self.assertNotIn("Unit", timer["Timer"])  # the timer starts the service of the same name
+
+    def test_service_runs_the_isolated_backup_with_write_access_to_two_directories_only(self):
+        service = self._unit(self.SERVICE)["Service"]
+        command = shlex.split(service["ExecStart"])
+        self.assertEqual(command[:3], ["/usr/bin/python3", "-I", "/home/manuel/RollTheDice/scripts/backup_data.py"])
+        self.assertEqual(command[3:], ["--data", "/home/manuel/RollTheDice/data", "--target", "/var/backups/rollthedice",
+                                       "--keep-days", "30"])
+        self.assertEqual(service["Type"], "oneshot")
+        self.assertEqual({key: service[key] for key in ("PrivateNetwork", "NoNewPrivileges", "ProtectSystem", "ProtectHome")},
+                         {"PrivateNetwork": "yes", "NoNewPrivileges": "yes", "ProtectSystem": "strict",
+                          "ProtectHome": "read-only"})
+        self.assertEqual(service["ReadWritePaths"].split(), ["/var/backups/rollthedice", "/home/manuel/RollTheDice/data"])
+        self.assertTrue((BASE_DIR / "scripts" / "backup_data.py").is_file())
+
+    def test_deployment_reports_the_same_archive_directory_that_the_service_writes(self):
+        target = shlex.split(self._unit(self.SERVICE)["Service"]["ExecStart"])
+        target = target[target.index("--target") + 1]
+        deployment = (BASE_DIR / "scripts" / "deploy_zdwa.sh").read_text(encoding="utf-8")
+        self.assertIn(f"scripts/backup_data.py --status --target {target} --max-age-hours 36 </dev/null", deployment)
+        # The installer reads the directory from the unit instead of repeating it.
+        self.assertNotIn(target, self.INSTALLER.read_text(encoding="utf-8"))
+
+    def _checkout(self, root, *, analyze_status=0):
+        """A stand-in checkout whose service starts its own script; privileged tools only log."""
+        checkout = (root / "checkout").resolve()
+        (checkout / "scripts").mkdir(parents=True)
+        (checkout / "deploy" / "systemd").mkdir(parents=True)
+        (checkout / "scripts" / "backup_data.py").write_text("", encoding="utf-8")
+        service = self.SERVICE.read_text(encoding="utf-8")
+        self.assertIn("/home/manuel/RollTheDice/scripts/backup_data.py", service)
+        (checkout / "deploy" / "systemd" / self.SERVICE.name).write_text(
+            service.replace("/home/manuel/RollTheDice/scripts/backup_data.py", str(checkout / "scripts" / "backup_data.py")),
+            encoding="utf-8")
+        (checkout / "deploy" / "systemd" / self.TIMER.name).write_text(self.TIMER.read_text(encoding="utf-8"), encoding="utf-8")
+        tools, log = root / "tools", root / "calls.log"
+        tools.mkdir()
+        log.write_text("", encoding="utf-8")
+        for name, status in (("sudo", 0), ("systemctl", 0), ("systemd-analyze", analyze_status)):
+            tool = tools / name
+            tool.write_text(f'#!/bin/sh\nprintf \'%s\\n\' "{name} $*" >> "{log}"\nexit {status}\n', encoding="utf-8")
+            tool.chmod(0o755)
+        (root / "units").mkdir()
+        environment = {**os.environ, "PATH": f"{tools}{os.pathsep}{os.environ['PATH']}", "UNIT_DIR": str(root / "units")}
+        environment.pop("APPLY", None)
+        return checkout, environment, log
+
+    def _install(self, checkout, environment, **overrides):
+        return subprocess.run(["bash", str(self.INSTALLER)], cwd=checkout, capture_output=True, text=True,
+                              env={**environment, **overrides})
+
+    def test_installer_changes_nothing_without_explicit_apply(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            checkout, environment, log = self._checkout(root)
+            result = self._install(checkout, environment)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("Dry run only", result.stdout)
+            self.assertIn(f"Install:   {root / 'units' / 'rollthedice-backup.timer'}", result.stdout)
+            calls = log.read_text(encoding="utf-8").splitlines()
+            self.assertEqual([call.split()[0] for call in calls], ["systemd-analyze"])
+            self.assertEqual(list((root / "units").iterdir()), [])
+            self.assertIn("Archive directory: /var/backups/rollthedice (root only)", result.stdout)
+
+    def test_installer_creates_the_private_directory_then_installs_and_enables_the_timer(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            checkout, environment, log = self._checkout(root)
+            result = self._install(checkout, environment, APPLY="1")
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            units, source = root / "units", checkout / "deploy" / "systemd"
+            self.assertEqual(log.read_text(encoding="utf-8").splitlines(), [
+                "systemd-analyze verify --recursive-errors=no deploy/systemd/rollthedice-backup.service "
+                "deploy/systemd/rollthedice-backup.timer",
+                "sudo -n install -d -m 0700 -o root -g root /var/backups/rollthedice",
+                f"sudo -n install -m 0644 -o root -g root deploy/systemd/rollthedice-backup.service {units}/rollthedice-backup.service",
+                f"sudo -n install -m 0644 -o root -g root deploy/systemd/rollthedice-backup.timer {units}/rollthedice-backup.timer",
+                "sudo -n systemctl daemon-reload",
+                "sudo -n systemctl enable --now rollthedice-backup.timer",
+                "systemctl list-timers rollthedice-backup.timer --no-pager",
+            ])
+            self.assertTrue(source.is_dir())
+
+    def test_installer_refuses_invalid_units_a_foreign_checkout_and_an_unknown_switch(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            checkout, environment, log = self._checkout(root, analyze_status=1)
+            rejected = self._install(checkout, environment, APPLY="1")
+            self.assertNotEqual(rejected.returncode, 0)
+            self.assertNotIn("sudo", log.read_text(encoding="utf-8"))
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            checkout, environment, log = self._checkout(root)
+            # The real units name the production path, which is not this directory.
+            foreign = self._install(checkout, environment, APPLY="1", SOURCE_DIR=str(BASE_DIR / "deploy" / "systemd"))
+            self.assertEqual(foreign.returncode, 1)
+            self.assertIn("Run this from the checkout that the service starts", foreign.stderr)
+            unknown = self._install(checkout, environment, APPLY="yes")
+            self.assertEqual(unknown.returncode, 2)
+            self.assertEqual(log.read_text(encoding="utf-8"), "")
+            # A unit whose sandbox does not open the directory it writes to would never start.
+            service = checkout / "deploy" / "systemd" / self.SERVICE.name
+            original = service.read_text(encoding="utf-8")
+            service.write_text(original.replace(
+                "ReadWritePaths=/var/backups/rollthedice ", "ReadWritePaths=/var/backups/rollthedice\t"), encoding="utf-8")
+            tabbed = self._install(checkout, environment)
+            self.assertEqual(tabbed.returncode, 0, tabbed.stderr)  # systemd separates the paths by any whitespace
+            service.write_text(original, encoding="utf-8")
+            log.write_text("", encoding="utf-8")
+            # A path that differs in one character only is a different directory, not a pattern match.
+            service.write_text(service.read_text(encoding="utf-8").replace(
+                "ReadWritePaths=/var/backups/rollthedice ", "ReadWritePaths=/var/backupsXrollthedice "), encoding="utf-8")
+            mismatch = self._install(checkout, environment, APPLY="1")
+            self.assertEqual(mismatch.returncode, 1)
+            self.assertIn("names no writable absolute --target directory", mismatch.stderr)
+            self.assertEqual(log.read_text(encoding="utf-8"), "")
 
 
 class NginxAvatarUploadLimitTestCase(unittest.TestCase):

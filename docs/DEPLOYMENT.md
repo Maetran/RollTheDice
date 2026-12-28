@@ -366,6 +366,195 @@ Trockenlauf; erst `APPLY=1` löscht die zuvor angezeigten Verzeichnisse. Eine
 Auslagerung wichtiger Wochen-/Monatsstände auf einen zweiten Speicher bleibt
 weiterhin empfohlen.
 
+## Tägliche Datensicherung / Daily data backup
+
+Unabhängig von Deployments sichert ein systemd-Timer jede Nacht um 04:30
+(Europe/Zurich, bis zu zehn Minuten Streuung) den Datenstand nach
+`/var/backups/rollthedice`. Die Anwendung läuft dabei weiter:
+`scripts/backup_data.py` kopiert die Datenbank über die Online-Backup-Schnittstelle
+von SQLite in einem einzigen Lesestand, also samt allem, was erst im WAL steht,
+und ohne Schreiber auszusperren. Ein verpasster Lauf wird nach dem nächsten Start
+des Servers nachgeholt.
+
+Ein Archiv `rollthedice-YYYYMMDDTHHMMSSZ.tar.gz` (Zeit in UTC) enthält die
+Datenbankkopie, die JSON-Dateien aus `data/` und `MANIFEST.json` mit Zeitpunkt,
+Produktversion, Alembic-Revision, Zeilenzahlen sowie SHA-256 und Grösse je Datei.
+Es gilt erst als Sicherung, wenn `PRAGMA integrity_check` auf der Kopie `ok`
+meldet, die Migrationstabelle einen Eintrag hat und das fertige Archiv beim
+erneuten Lesen zum Manifest passt. Erst danach werden Archive ab 30 Tagen
+entfernt; die neusten sieben bleiben unabhängig vom Alter, damit weder ein langer
+Ausfall noch eine falsch gehende Serveruhr den Ordner leert. Scheitert die
+Sicherung, bleibt kein halbes Archiv zurück und nichts wird gelöscht. Scheitert
+erst das Aufräumen danach, steht das neue Archiv, und der Lauf endet mit Code 6.
+
+Ein Archiv kann unversehrt und trotzdem unvollständig sein: wenn eine JSON-Datei
+beschädigt oder nicht lesbar war oder sich die JSON-Dateien auch im dritten
+Anlauf noch während des Kopierens geändert haben. Sie dürfen nicht neuer sein als
+die Datenbankkopie, weil die Anwendung beim Start Einträge aus den
+Bestenlisten-Dateien in die Datenbank nachträgt. Ein solches Archiv bleibt
+erhalten, der Lauf endet aber mit Fehlercode 3 und räumt nichts auf. Liegt in
+`data/` etwas anderes als Datenbank und JSON-Dateien, nennt der Lauf es als nicht
+gesichert.
+
+Grenzen: Die Archive liegen unverschlüsselt und nur für root lesbar auf derselben
+Festplatte wie die Daten. Sie schützen vor beschädigten oder versehentlich
+veränderten Daten, nicht vor dem Verlust des Servers. Eine Kopie ausserhalb des
+Servers gibt es bewusst nicht (Entscheid vom 28.12.2026). Ein fehlgeschlagener
+Lauf meldet sich nicht von selbst. Das Deployment gibt deshalb am Ende das Alter
+der letzten Tagessicherung aus und warnt, wenn sie fehlt oder älter als
+36 Stunden ist.
+
+Einrichtung, einmalig auf dem Server und wiederholbar nach Änderungen unter
+`deploy/systemd/`:
+
+```bash
+ssh zdwa
+cd /home/manuel/RollTheDice
+scripts/install_backup_timer.sh            # Trockenlauf: zeigt nur, was sich ändert
+APPLY=1 scripts/install_backup_timer.sh    # Zielordner und Units anlegen, Timer aktivieren
+sudo systemctl start rollthedice-backup.service   # erste Sicherung sofort
+```
+
+Kontrolle:
+
+```bash
+systemctl list-timers rollthedice-backup.timer
+systemctl status rollthedice-backup.service
+journalctl -u rollthedice-backup.service -n 30
+sudo python3 -I scripts/backup_data.py --status --target /var/backups/rollthedice
+sudo python3 -I scripts/backup_data.py --verify /var/backups/rollthedice/rollthedice-YYYYMMDDTHHMMSSZ.tar.gz
+```
+
+`--verify` entpackt das Archiv in einen temporären Ordner neben dem Archiv,
+vergleicht alle Prüfsummen, wiederholt `integrity_check`, gibt die Zeilenzahlen
+aus und räumt wieder auf. Die laufenden Daten werden dabei nicht berührt. Code 0
+heisst unversehrt und vollständig, Code 3 unversehrt, aber unvollständig (siehe
+oben), Code 1 unbrauchbar.
+
+Wiederherstellung aus einem Tagesarchiv: Es gelten die Regeln unter
+[Beschädigte Produktionsdaten](#beschädigte-produktionsdaten), also nur mit
+ausdrücklicher Freigabe. Alles seit dem Zeitpunkt des Archivs geht verloren. Die
+Alembic-Revision im Manifest darf nicht neuer sein als der laufende Code.
+
+Der Block bricht beim ersten Fehler ab. Er entpackt und prüft zuerst neben den
+laufenden Daten und schaltet erst danach um; so startet die Anwendung nie mit
+einem leeren oder halben `data/`. Das neue `data/` entsteht aus einem frischen
+Ordner, damit keine alten `-wal`- oder `-shm`-Dateien neben der Datenbank liegen.
+Der bisherige Stand bleibt als `data.backup-damaged-*` erhalten: Diesen Namen
+ignoriert Git, und die Deploy-Bereinigung fasst ihn nicht an. Während der
+Wiederherstellung kein Deploy starten: Das Deploy-Skript kennt keine Sperre und
+würde `data/` unter dem Block wegbewegen.
+
+```bash
+ssh zdwa
+cd /home/manuel/RollTheDice
+ARCHIVE=/var/backups/rollthedice/rollthedice-YYYYMMDDTHHMMSSZ.tar.gz
+STAMP="$(date +%Y%m%d-%H%M%S)"
+(
+  set -euo pipefail
+  sudo python3 -I scripts/backup_data.py --verify "$ARCHIVE"
+  sudo mkdir -m 0755 "data.backup-restore-$STAMP"   # scheitert, falls es den Ordner schon gibt
+  sudo tar -xzf "$ARCHIVE" -C "data.backup-restore-$STAMP"
+  sudo rm "data.backup-restore-$STAMP/MANIFEST.json"
+  sudo test -s "data.backup-restore-$STAMP/rollthedice.sqlite3"
+  echo "1/3 vorbereitet, die Anwendung läuft noch"
+  sudo systemctl stop rollthedice-backup.timer
+  sudo docker compose stop rollthedice
+  sudo mv -T data "data.backup-damaged-$STAMP"
+  sudo mv -T "data.backup-restore-$STAMP" data
+  sudo test -s data/rollthedice.sqlite3
+  echo "2/3 umgeschaltet, die Anwendung steht"
+  sudo docker compose start rollthedice
+  curl -fsS --retry 15 --retry-delay 2 --retry-connrefused --retry-all-errors \
+    http://127.0.0.1:8000/api/health >/dev/null
+  sudo systemctl start rollthedice-backup.timer
+  echo "3/3 wiederhergestellt. Bisheriger Stand: data.backup-damaged-$STAMP"
+)
+```
+
+Die letzte ausgegebene Zeile zeigt, wie weit der Block kam:
+
+- Keine Zeile «1/3»: nichts verändert, höchstens liegt ein Ordner
+  `data.backup-restore-*` da. Die Anwendung läuft.
+- «1/3», aber nicht «2/3»: Der Abbruch liegt irgendwo zwischen dem Stoppen und
+  dem Umschalten; Timer und Anwendung können gestoppt sein oder noch laufen.
+  Beide Zustände mit den Befehlen unten prüfen und klären, ob `data/` vorhanden
+  und vollständig ist, bevor die Anwendung gestartet wird. Den Timer am Ende
+  wieder starten.
+- «2/3», aber nicht «3/3»: Die Daten sind umgeschaltet. Die Anwendung kann
+  trotzdem laufen, etwa wenn nur die Gesundheitsprüfung zu früh aufgab. Mit
+  `sudo docker compose ps rollthedice` und
+  `systemctl is-active rollthedice-backup.timer` nachsehen und den Timer am Ende
+  von Hand starten.
+
+Die wiederhergestellten Dateien gehören root und sind nur für root lesbar; der
+Container läuft als root. Danach wie bei jeder Datenwiederherstellung
+Migrationen, Login, Leaderboards und ein bekanntes Spiel prüfen.
+
+**English** · Independently of deployments, a systemd timer backs up the data
+every night at 04:30 (Europe/Zurich, up to ten minutes of jitter) to
+`/var/backups/rollthedice`. The application keeps running:
+`scripts/backup_data.py` copies the database through SQLite's online backup
+interface as one read snapshot, including everything that so far exists only in
+the WAL, and without locking out writers. A run missed while the server was off
+is caught up after the next start.
+
+An archive `rollthedice-YYYYMMDDTHHMMSSZ.tar.gz` (UTC) holds the database copy,
+the JSON files of `data/` and `MANIFEST.json` with the time, product version,
+Alembic revision, row counts and the SHA-256 and size of every file. It counts
+as a backup only after `PRAGMA integrity_check` returns `ok` on the copy, the
+migration table has an entry and the finished archive, read back, matches its
+manifest. Only then are archives of 30 days or more removed; the newest seven
+stay whatever their age, so that neither a long outage nor a wrong system clock
+empties the directory. If the backup fails, no partial archive remains and
+nothing is deleted. If only the pruning afterwards fails, the new archive stands
+and the run ends with exit code 6.
+
+An archive can be intact and still incomplete: a JSON file was damaged or could
+not be read, or the JSON files were still changing during the copy on the third
+attempt. They must not be newer than the database copy, because the application
+imports leaderboard file entries into the database at startup. Such an archive
+is kept, but the run ends with exit code 3 and prunes nothing. Anything in
+`data/` other than the database and JSON files is named as not backed up.
+
+Limits: the archives are unencrypted, readable by root only and stored on the
+same disk as the data. They protect against damaged or accidentally changed
+data, not against losing the server. There is deliberately no copy outside the
+server (decision of 28 December 2026). A failed run does not announce itself;
+each deployment therefore ends by reporting the age of the latest daily backup
+and warns when it is missing or older than 36 hours.
+
+The commands above install the timer (`scripts/install_backup_timer.sh` is a dry
+run unless `APPLY=1` is set), inspect it and verify an archive. `--verify`
+unpacks into a temporary directory beside the archive, compares every checksum,
+repeats `integrity_check`, prints the row counts and cleans up without touching
+live data: exit code 0 means intact and complete, 3 intact but incomplete, 1
+unusable. Restoring a daily archive follows the rules under
+[Beschädigte Produktionsdaten](#beschädigte-produktionsdaten) and needs explicit
+approval: everything since the archive's time is lost, and the manifest's
+Alembic revision must not be newer than the running code.
+
+The restore block stops at the first error. It unpacks and checks beside the
+live data first and switches only afterwards, so the application never starts
+with an empty or partial `data/`, which is built from a fresh directory so that
+no old `-wal` or `-shm` file lies beside the database. The previous state stays
+as `data.backup-damaged-*`, a name Git ignores and the deployment retention does
+not touch. Start no deployment during a restore: the deployment script takes no
+lock and would move `data/` away underneath the block.
+
+The last line printed tells how far the block got. No «1/3»: nothing changed
+except perhaps a `data.backup-restore-*` directory, and the application runs.
+«1/3» but no «2/3»: the block stopped somewhere between stopping and switching,
+so the timer and the application may each be stopped or still running; check
+both, confirm that `data/` exists and is complete before starting the
+application, and start the timer again at the end.
+«2/3» but no «3/3»: the data is switched and the application may be running
+anyway, for example when only the health check gave up too early; look with
+`sudo docker compose ps rollthedice` and
+`systemctl is-active rollthedice-backup.timer`, and start the timer by hand at
+the end. Restored files belong to root and are readable by root only; the
+container runs as root.
+
 ## Voraussetzungen
 
 Vor einem regulären Rollout müssen folgende Bedingungen erfüllt sein:
@@ -927,6 +1116,9 @@ Das Skript führt auf `ssh zdwa` folgende Schritte aus:
    mit echtem HTTPS ausführen.
 9. Versionshinweise veröffentlichen (ausser bei ausdrücklich stillem Release)
    und nach erfolgreichem Rollout die fünf neuesten `data.backup-*` erhalten.
+10. Alter der letzten [Tagessicherung](#tägliche-datensicherung--daily-data-backup)
+    ausgeben. Fehlt sie oder ist sie älter als 36 Stunden, erscheint nur eine
+    Warnung; der Rollout gilt trotzdem als erfolgreich.
 
 ### Ankündigung vor dem Neustart / Notice before restart
 
@@ -1661,7 +1853,10 @@ Grundprinzip:
 
 1. Anwendung stoppen.
 2. Den aktuellen beschädigten Stand unter einem neuen Namen erhalten.
-3. Das ausgewählte `data.backup-*` als neues `data/` kopieren.
+3. Das ausgewählte `data.backup-*` als neues `data/` kopieren oder ein
+   Tagesarchiv wie unter
+   [Tägliche Datensicherung](#tägliche-datensicherung--daily-data-backup)
+   beschrieben entpacken.
 4. Anwendung starten und Migrationen, Login, Leaderboards und ein bekanntes
    Spiel prüfen.
 

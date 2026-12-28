@@ -1,0 +1,23 @@
+# Installed by scripts/install_backup_timer.sh; see docs/DEPLOYMENT.md.
+[Unit]
+Description=RollTheDice daily data backup
+
+[Service]
+Type=oneshot
+User=root
+# -I: the host's system Python ignores its environment, the user site and the
+# script's own directory, so nothing beside the script can be imported.
+ExecStart=/usr/bin/python3 -I /home/manuel/RollTheDice/scripts/backup_data.py --data /home/manuel/RollTheDice/data --target /var/backups/rollthedice --keep-days 30
+UMask=0077
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=30min
+# The copy needs neither the network nor any write access beyond its archive
+# directory. SQLite additionally maintains the -shm index beside the live
+# database, also for a read-only connection.
+PrivateNetwork=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/var/backups/rollthedice /home/manuel/RollTheDice/data

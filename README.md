@@ -2231,8 +2231,9 @@ from `.env` and recreate the container. Game data lives in the mounted
 
 For an internet-facing server, follow the
 [deployment guide](docs/DEPLOYMENT.md) before exposing the application. It covers
-HTTPS, secure cookies, the reverse proxy, trusted forwarding and registration
-protection.
+HTTPS, secure cookies, the reverse proxy, trusted forwarding, registration
+protection and the
+[daily data backup](docs/DEPLOYMENT.md#tägliche-datensicherung--daily-data-backup).
 
 ## Spiele auswählen / Choosing a game
 

@@ -1,0 +1,12 @@
+# Installed by scripts/install_backup_timer.sh; see docs/DEPLOYMENT.md.
+[Unit]
+Description=Daily RollTheDice data backup
+
+[Timer]
+OnCalendar=*-*-* 04:30:00 Europe/Zurich
+# A run missed while the server was off is caught up after the next start.
+Persistent=true
+RandomizedDelaySec=10m
+
+[Install]
+WantedBy=timers.target

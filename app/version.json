@@ -1,10 +1,10 @@
 {
-  "version": "4.15.5",
+  "version": "4.15.6",
   "bump": "patch",
-  "date": "2026-12-27",
-  "previous_revision": "d2d4d4e4bd5f650898d65ac9d30288614134402a",
+  "date": "2026-12-28",
+  "previous_revision": "159008e83706342c7c12edcbbe4078c1a8871ec6",
   "summary": {
-    "de": "In der ZDWA-Spielansicht sehen Chat-Nachrichten von Spielern nur noch angemeldete Mitspieler der Partie. Die Bestenliste braucht deutlich weniger Daten.",
-    "en": "In the ZDWA game view, chat messages written by players are now visible only to signed-in players of that game. The leaderboard uses far less data."
+    "de": "Wartung im Hintergrund: Grundlage für eine tägliche, geprüfte Sicherung der Spieldaten. An den Spielen ändert sich nichts.",
+    "en": "Behind-the-scenes maintenance: groundwork for a daily, verified backup of the game data. Nothing changes in the games."
   }
 }

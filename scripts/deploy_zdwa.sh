@@ -232,4 +232,12 @@ echo "== Backup retention =="
 # Erst nach dem erfolgreichen Rollout aufräumen. Das soeben erstellte Backup
 # gehört zu den fünf neuesten und bleibt damit für einen Rollback erhalten.
 sudo -n env BACKUP_ROOT="$REMOTE_DIR" KEEP=5 APPLY=1 scripts/prune_data_backups.sh
+
+echo "== Daily backup status =="
+# The nightly timer (scripts/install_backup_timer.sh) runs independently of a
+# rollout. A missing or overdue archive is reported and nothing more: the new
+# release is already live, and its own data backup above exists.
+if ! sudo -n python3 -I scripts/backup_data.py --status --target /var/backups/rollthedice --max-age-hours 36 </dev/null; then
+  echo "WARNING: the daily data backup is missing or overdue; see docs/DEPLOYMENT.md." >&2
+fi
 REMOTE_SCRIPT
