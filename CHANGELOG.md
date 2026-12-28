@@ -23,6 +23,18 @@ were assigned retrospectively from Git changes; their dates are commit dates,
 not asserted deployment dates. See the [complete version history](docs/VERSION_HISTORY.md).
 
 
+## 4.15.6 — 2026-12-28
+
+Wartung im Hintergrund: Grundlage für eine tägliche, geprüfte Sicherung der Spieldaten. An den Spielen ändert sich nichts.
+
+Behind-the-scenes maintenance: groundwork for a daily, verified backup of the game data. Nothing changes in the games.
+
+### ALLGEMEIN / GENERAL
+
+**Deutsch** · Ein neues Betriebswerkzeug sichert Datenbank und Bestenlisten im laufenden Betrieb, ohne das Spiel zu unterbrechen. Jede Sicherung wird geprüft, bevor sie zählt; ältere Sicherungen werden erst nach einer bestätigten neuen entfernt. Die Sicherung läuft, sobald der nächtliche Zeitplan auf dem Server eingerichtet ist, und bleibt auf diesem Server.
+
+**English** · A new operations tool backs up the database and leaderboards while the games keep running. Every backup is checked before it counts, and older ones are removed only after a new one has been confirmed. The backup runs once the nightly schedule is set up on the server, and stays on that server.
+
 ## 4.15.5 — 2026-12-27
 
 In der ZDWA-Spielansicht sehen Chat-Nachrichten von Spielern nur noch angemeldete Mitspieler der Partie. Die Bestenliste in der Lobby braucht deutlich weniger Daten.

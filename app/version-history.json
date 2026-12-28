@@ -2721,5 +2721,12 @@
     "date": "2026-12-27",
     "bump": "patch",
     "summary": "ZDWA lässt Browser-Kürzel in Ruhe. Chat-Nachrichten bleiben auf Englisch unverändert, der Installationshinweis meldet sich seltener. / ZDWA leaves browser shortcuts alone. Chat messages stay unchanged in English, and the install hint appears less often."
+  },
+  {
+    "version": "4.15.5",
+    "revision": "159008e83706342c7c12edcbbe4078c1a8871ec6",
+    "date": "2026-12-28",
+    "bump": "patch",
+    "summary": "In der ZDWA-Spielansicht sehen Chat-Nachrichten von Spielern nur noch angemeldete Mitspieler der Partie. Die Bestenliste braucht deutlich weniger Daten. / In the ZDWA game view, chat messages written by players are now visible only to signed-in players of that game. The leaderboard uses far less data."
   }
 ]
